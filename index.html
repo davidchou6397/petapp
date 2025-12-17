@@ -1,0 +1,1044 @@
+<!DOCTYPE html>
+<html lang="zh-TW">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no, viewport-fit=cover">
+  
+  <!-- PWA 必要設定 -->
+  <meta name="mobile-web-app-capable" content="yes">
+  <meta name="apple-mobile-web-app-capable" content="yes">
+  <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+  <meta name="apple-mobile-web-app-title" content="寵愛紀錄">
+  <meta name="application-name" content="寵愛紀錄">
+  <meta name="theme-color" content="#FF6B35">
+  <meta name="msapplication-TileColor" content="#FF6B35">
+  
+  <!-- 防止連結跳轉到 Safari -->
+  <meta name="format-detection" content="telephone=no">
+  
+  <title>寵愛紀錄</title>
+  
+  <!-- PWA Manifest -->
+  <link rel="manifest" href="manifest.json">
+  
+  <!-- iOS 圖示 -->
+  <link rel="apple-touch-icon" href="icon-192.png">
+  <link rel="apple-touch-icon" sizes="152x152" href="icon-192.png">
+  <link rel="apple-touch-icon" sizes="180x180" href="icon-192.png">
+  <link rel="apple-touch-icon" sizes="167x167" href="icon-192.png">
+  
+  <!-- iOS 啟動畫面 -->
+  <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+  
+  <style>
+    * {
+      margin: 0;
+      padding: 0;
+      box-sizing: border-box;
+      -webkit-tap-highlight-color: transparent;
+      -webkit-touch-callout: none;
+      -webkit-user-select: none;
+      user-select: none;
+    }
+    
+    html, body {
+      height: 100%;
+      overflow: hidden;
+      font-family: -apple-system, BlinkMacSystemFont, "Noto Sans TC", "PingFang TC", "Heiti TC", sans-serif;
+      background: #FF6B35;
+    }
+    
+    /* 安全區域適配 (iPhone X 以上) */
+    body {
+      padding-top: env(safe-area-inset-top);
+      padding-bottom: env(safe-area-inset-bottom);
+      padding-left: env(safe-area-inset-left);
+      padding-right: env(safe-area-inset-right);
+    }
+    
+    #root {
+      height: 100%;
+      overflow: hidden;
+    }
+    
+    /* 禁止下拉刷新 */
+    body {
+      overscroll-behavior-y: contain;
+    }
+    
+    /* 隱藏捲軸 */
+    ::-webkit-scrollbar {
+      display: none;
+    }
+    
+    /* 安裝提示樣式 */
+    .install-prompt {
+      position: fixed;
+      bottom: 0;
+      left: 0;
+      right: 0;
+      background: white;
+      padding: 1rem 1.5rem calc(1rem + env(safe-area-inset-bottom));
+      box-shadow: 0 -4px 20px rgba(0,0,0,0.15);
+      z-index: 9999;
+      display: none;
+      border-radius: 20px 20px 0 0;
+      animation: slideUp 0.3s ease;
+    }
+    
+    @keyframes slideUp {
+      from { transform: translateY(100%); }
+      to { transform: translateY(0); }
+    }
+    
+    .install-prompt.show {
+      display: block;
+    }
+    
+    .install-content {
+      display: flex;
+      align-items: center;
+      gap: 1rem;
+    }
+    
+    .install-icon {
+      width: 50px;
+      height: 50px;
+      border-radius: 12px;
+      background: linear-gradient(135deg, #FF9A5C 0%, #FF6B35 100%);
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      font-size: 1.8rem;
+      flex-shrink: 0;
+    }
+    
+    .install-text h3 {
+      font-size: 1rem;
+      color: #333;
+      margin-bottom: 0.2rem;
+    }
+    
+    .install-text p {
+      font-size: 0.85rem;
+      color: #888;
+    }
+    
+    .install-actions {
+      display: flex;
+      gap: 0.8rem;
+      margin-top: 1rem;
+    }
+    
+    .install-btn {
+      flex: 1;
+      padding: 0.9rem;
+      border: none;
+      border-radius: 12px;
+      font-size: 1rem;
+      font-weight: 600;
+      cursor: pointer;
+    }
+    
+    .install-btn.primary {
+      background: linear-gradient(135deg, #FF9A5C 0%, #FF6B35 100%);
+      color: white;
+    }
+    
+    .install-btn.secondary {
+      background: #f5f5f5;
+      color: #666;
+    }
+    
+    /* iOS 安裝指引 */
+    .ios-guide {
+      text-align: center;
+      padding: 0.5rem 0;
+    }
+    
+    .ios-guide p {
+      font-size: 0.9rem;
+      color: #555;
+      margin-bottom: 0.8rem;
+    }
+    
+    .ios-guide .steps {
+      display: flex;
+      justify-content: center;
+      align-items: center;
+      gap: 0.5rem;
+      font-size: 1.5rem;
+    }
+    
+    .ios-guide .arrow {
+      font-size: 1rem;
+      color: #999;
+    }
+    
+    /* 啟動畫面 */
+    .splash-screen {
+      position: fixed;
+      top: 0;
+      left: 0;
+      right: 0;
+      bottom: 0;
+      background: linear-gradient(135deg, #FF9A5C 0%, #FF6B35 100%);
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      justify-content: center;
+      z-index: 10000;
+      transition: opacity 0.3s ease;
+    }
+    
+    .splash-screen.hide {
+      opacity: 0;
+      pointer-events: none;
+    }
+    
+    .splash-logo {
+      font-size: 5rem;
+      animation: bounce 1s infinite;
+    }
+    
+    @keyframes bounce {
+      0%, 100% { transform: translateY(0); }
+      50% { transform: translateY(-10px); }
+    }
+    
+    .splash-title {
+      color: white;
+      font-size: 1.8rem;
+      font-weight: 700;
+      margin-top: 1rem;
+    }
+    
+    .splash-subtitle {
+      color: rgba(255,255,255,0.8);
+      font-size: 1rem;
+      margin-top: 0.5rem;
+    }
+  </style>
+</head>
+<body>
+  <!-- 啟動畫面 -->
+  <div class="splash-screen" id="splashScreen">
+    <div class="splash-logo">🐾</div>
+    <div class="splash-title">寵愛紀錄</div>
+    <div class="splash-subtitle">記錄每一個珍貴時刻</div>
+  </div>
+  
+  <!-- 安裝提示 -->
+  <div class="install-prompt" id="installPrompt">
+    <div class="install-content">
+      <div class="install-icon">🐾</div>
+      <div class="install-text">
+        <h3>安裝「寵愛紀錄」</h3>
+        <p>加到主畫面，體驗更流暢</p>
+      </div>
+    </div>
+    <div class="install-actions" id="installActions">
+      <button class="install-btn secondary" onclick="dismissInstall()">稍後</button>
+      <button class="install-btn primary" onclick="installApp()">立即安裝</button>
+    </div>
+    <div class="ios-guide" id="iosGuide" style="display:none;">
+      <p>點擊下方分享按鈕，選擇「加入主畫面」</p>
+      <div class="steps">
+        <span>📤</span>
+        <span class="arrow">→</span>
+        <span>➕</span>
+        <span class="arrow">→</span>
+        <span>🏠</span>
+      </div>
+      <button class="install-btn secondary" style="margin-top:1rem;width:100%;" onclick="dismissInstall()">我知道了</button>
+    </div>
+  </div>
+  
+  <div id="root"></div>
+  
+  <script src="https://unpkg.com/react@18/umd/react.production.min.js"></script>
+  <script src="https://unpkg.com/react-dom@18/umd/react-dom.production.min.js"></script>
+  <script src="https://unpkg.com/@babel/standalone/babel.min.js"></script>
+  
+  <script>
+    // PWA 安裝相關
+    let deferredPrompt = null;
+    const isIOS = /iPad|iPhone|iPod/.test(navigator.userAgent);
+    const isStandalone = window.matchMedia('(display-mode: standalone)').matches || window.navigator.standalone;
+    
+    // 監聽安裝事件 (Android/Chrome)
+    window.addEventListener('beforeinstallprompt', (e) => {
+      e.preventDefault();
+      deferredPrompt = e;
+      if (!isStandalone && !sessionStorage.getItem('installDismissed')) {
+        setTimeout(() => showInstallPrompt(), 3000);
+      }
+    });
+    
+    function showInstallPrompt() {
+      const prompt = document.getElementById('installPrompt');
+      const actions = document.getElementById('installActions');
+      const iosGuide = document.getElementById('iosGuide');
+      
+      if (isIOS && !isStandalone) {
+        actions.style.display = 'none';
+        iosGuide.style.display = 'block';
+      }
+      prompt.classList.add('show');
+    }
+    
+    function dismissInstall() {
+      document.getElementById('installPrompt').classList.remove('show');
+      sessionStorage.setItem('installDismissed', 'true');
+    }
+    
+    async function installApp() {
+      if (deferredPrompt) {
+        deferredPrompt.prompt();
+        const { outcome } = await deferredPrompt.userChoice;
+        deferredPrompt = null;
+        dismissInstall();
+      }
+    }
+    
+    // iOS 首次訪問提示
+    if (isIOS && !isStandalone && !sessionStorage.getItem('installDismissed')) {
+      setTimeout(() => showInstallPrompt(), 3000);
+    }
+    
+    // 隱藏啟動畫面
+    window.addEventListener('load', () => {
+      setTimeout(() => {
+        document.getElementById('splashScreen').classList.add('hide');
+      }, 1500);
+    });
+    
+    // 註冊 Service Worker
+    if ('serviceWorker' in navigator) {
+      navigator.serviceWorker.register('sw.js').catch(() => {});
+    }
+  </script>
+  
+  <script type="text/babel">
+    const { useState, useEffect, useRef, useCallback } = React;
+
+    const STORAGE_KEYS = {
+      USER: 'pet-app-user',
+      PETS: 'pet-app-pets',
+      PHOTOS: 'pet-app-photos'
+    };
+
+    // 本地儲存
+    const storage = {
+      get: (key) => {
+        const data = localStorage.getItem(key);
+        return data ? JSON.parse(data) : null;
+      },
+      set: (key, value) => {
+        localStorage.setItem(key, JSON.stringify(value));
+      }
+    };
+
+    function PetApp() {
+      const [user, setUser] = useState(null);
+      const [pets, setPets] = useState([]);
+      const [photos, setPhotos] = useState([]);
+      const [view, setView] = useState('login');
+      const [loading, setLoading] = useState(true);
+      const [selectedPet, setSelectedPet] = useState(null);
+      const videoRef = useRef(null);
+      const streamRef = useRef(null);
+
+      useEffect(() => {
+        const savedUser = storage.get(STORAGE_KEYS.USER);
+        const savedPets = storage.get(STORAGE_KEYS.PETS) || [];
+        const savedPhotos = storage.get(STORAGE_KEYS.PHOTOS) || [];
+        
+        if (savedUser) {
+          setUser(savedUser);
+          setView('home');
+        }
+        setPets(savedPets);
+        setPhotos(savedPhotos);
+        setLoading(false);
+      }, []);
+
+      const handleAuth = (e) => {
+        e.preventDefault();
+        const form = new FormData(e.target);
+        const data = {
+          id: Date.now().toString(),
+          name: form.get('name'),
+          phone: form.get('phone'),
+          createdAt: new Date().toISOString()
+        };
+        
+        const saved = storage.get(STORAGE_KEYS.USER);
+        if (saved && saved.phone === data.phone) {
+          setUser(saved);
+        } else {
+          storage.set(STORAGE_KEYS.USER, data);
+          setUser(data);
+        }
+        setView('home');
+      };
+
+      const addPet = (e) => {
+        e.preventDefault();
+        const form = new FormData(e.target);
+        const newPet = {
+          id: Date.now().toString(),
+          name: form.get('petName'),
+          type: form.get('petType'),
+          breed: form.get('breed'),
+          age: form.get('age'),
+          notes: form.get('notes'),
+          createdAt: new Date().toISOString()
+        };
+        
+        const updated = [...pets, newPet];
+        setPets(updated);
+        storage.set(STORAGE_KEYS.PETS, updated);
+        setView('home');
+      };
+
+      const startCamera = useCallback(async () => {
+        try {
+          const stream = await navigator.mediaDevices.getUserMedia({
+            video: { facingMode: 'environment', width: { ideal: 1920 }, height: { ideal: 1080 } }
+          });
+          streamRef.current = stream;
+          if (videoRef.current) {
+            videoRef.current.srcObject = stream;
+          }
+          setView('camera');
+        } catch (err) {
+          alert('無法開啟相機');
+        }
+      }, []);
+
+      const stopCamera = useCallback(() => {
+        if (streamRef.current) {
+          streamRef.current.getTracks().forEach(t => t.stop());
+          streamRef.current = null;
+        }
+      }, []);
+
+      const capturePhoto = useCallback(() => {
+        if (!videoRef.current) return;
+        
+        const canvas = document.createElement('canvas');
+        canvas.width = videoRef.current.videoWidth;
+        canvas.height = videoRef.current.videoHeight;
+        canvas.getContext('2d').drawImage(videoRef.current, 0, 0);
+        
+        const photoData = canvas.toDataURL('image/jpeg', 0.85);
+        const newPhoto = {
+          id: Date.now().toString(),
+          petId: selectedPet?.id || null,
+          petName: selectedPet?.name || '未指定',
+          data: photoData,
+          takenAt: new Date().toISOString()
+        };
+        
+        const updated = [newPhoto, ...photos];
+        setPhotos(updated);
+        storage.set(STORAGE_KEYS.PHOTOS, updated);
+        
+        stopCamera();
+        setView('photos');
+      }, [selectedPet, photos, stopCamera]);
+
+      const deletePhoto = (id) => {
+        const updated = photos.filter(p => p.id !== id);
+        setPhotos(updated);
+        storage.set(STORAGE_KEYS.PHOTOS, updated);
+      };
+
+      const deletePet = (id) => {
+        if (confirm('確定要刪除這隻寵物嗎？')) {
+          const updated = pets.filter(p => p.id !== id);
+          setPets(updated);
+          storage.set(STORAGE_KEYS.PETS, updated);
+        }
+      };
+
+      const logout = () => {
+        setUser(null);
+        setView('login');
+      };
+
+      if (loading) return null;
+
+      return (
+        <div style={styles.app}>
+          {user && view !== 'camera' && (
+            <header style={styles.header}>
+              <div style={styles.logo}>🐾 寵愛紀錄</div>
+              <div style={styles.userInfo}>
+                <span style={styles.userName}>{user.name}</span>
+                <button onClick={logout} style={styles.logoutBtn}>登出</button>
+              </div>
+            </header>
+          )}
+
+          <main style={styles.main}>
+            {view === 'login' && (
+              <div style={styles.authContainer}>
+                <div style={styles.authCard}>
+                  <div style={styles.authLogo}>🐾</div>
+                  <h1 style={styles.authTitle}>寵愛紀錄</h1>
+                  <p style={styles.authSubtitle}>記錄每一個珍貴時刻</p>
+                  
+                  <form onSubmit={handleAuth} style={styles.form}>
+                    <input name="name" placeholder="您的姓名" required style={styles.input} />
+                    <input name="phone" type="tel" placeholder="手機號碼" required style={styles.input} />
+                    <button type="submit" style={styles.primaryBtn}>快速加入會員</button>
+                  </form>
+                  <p style={styles.authHint}>已有帳號？輸入相同手機號碼即可登入</p>
+                </div>
+              </div>
+            )}
+
+            {view === 'home' && (
+              <div style={styles.homeContainer}>
+                <div style={styles.quickActions}>
+                  <button onClick={() => { setSelectedPet(null); startCamera(); }} style={styles.actionCard}>
+                    <span style={styles.actionIcon}>📷</span>
+                    <span style={styles.actionText}>快速拍照</span>
+                  </button>
+                  <button onClick={() => setView('addPet')} style={styles.actionCard}>
+                    <span style={styles.actionIcon}>➕</span>
+                    <span style={styles.actionText}>新增寵物</span>
+                  </button>
+                  <button onClick={() => setView('photos')} style={styles.actionCard}>
+                    <span style={styles.actionIcon}>🖼️</span>
+                    <span style={styles.actionText}>相簿</span>
+                    {photos.length > 0 && <span style={styles.badge}>{photos.length}</span>}
+                  </button>
+                </div>
+
+                <div style={styles.section}>
+                  <h2 style={styles.sectionTitle}>我的寵物 ({pets.length})</h2>
+                  {pets.length === 0 ? (
+                    <div style={styles.emptyState}>
+                      <span style={styles.emptyIcon}>🐕</span>
+                      <p>還沒有寵物資料</p>
+                      <button onClick={() => setView('addPet')} style={styles.linkBtn}>新增第一隻寵物</button>
+                    </div>
+                  ) : (
+                    <div style={styles.petGrid}>
+                      {pets.map(pet => (
+                        <div key={pet.id} style={styles.petCard}>
+                          <div style={styles.petAvatar}>
+                            {pet.type === '狗' ? '🐕' : pet.type === '貓' ? '🐈' : pet.type === '兔子' ? '🐰' : pet.type === '鳥' ? '🐦' : '🐾'}
+                          </div>
+                          <div style={styles.petInfo}>
+                            <h3 style={styles.petName}>{pet.name}</h3>
+                            <p style={styles.petDetail}>{pet.type} · {pet.breed || '未填'}</p>
+                            <p style={styles.petAge}>{pet.age || '未填年齡'}</p>
+                          </div>
+                          <div style={styles.petActions}>
+                            <button onClick={() => { setSelectedPet(pet); startCamera(); }} style={styles.petPhotoBtn}>📷</button>
+                            <button onClick={() => deletePet(pet.id)} style={styles.petDeleteBtn}>🗑️</button>
+                          </div>
+                        </div>
+                      ))}
+                    </div>
+                  )}
+                </div>
+
+                {photos.length > 0 && (
+                  <div style={styles.section}>
+                    <h2 style={styles.sectionTitle}>最近照片</h2>
+                    <div style={styles.recentPhotos}>
+                      {photos.slice(0, 4).map(photo => (
+                        <div key={photo.id} style={styles.recentPhotoItem} onClick={() => setView('photos')}>
+                          <img src={photo.data} alt="" style={styles.recentPhotoImg} />
+                        </div>
+                      ))}
+                    </div>
+                  </div>
+                )}
+              </div>
+            )}
+
+            {view === 'addPet' && (
+              <div style={styles.formContainer}>
+                <div style={styles.formHeader}>
+                  <button onClick={() => setView('home')} style={styles.backBtn}>←</button>
+                  <h2 style={styles.formTitle}>新增寵物</h2>
+                </div>
+                
+                <form onSubmit={addPet} style={styles.form}>
+                  <div style={styles.inputGroup}>
+                    <label style={styles.label}>寵物名字 *</label>
+                    <input name="petName" required style={styles.input} placeholder="例：小白" />
+                  </div>
+                  
+                  <div style={styles.inputGroup}>
+                    <label style={styles.label}>類型</label>
+                    <select name="petType" style={styles.select} defaultValue="狗">
+                      <option value="狗">🐕 狗</option>
+                      <option value="貓">🐈 貓</option>
+                      <option value="兔子">🐰 兔子</option>
+                      <option value="鳥">🐦 鳥</option>
+                      <option value="其他">🐾 其他</option>
+                    </select>
+                  </div>
+                  
+                  <div style={styles.inputGroup}>
+                    <label style={styles.label}>品種</label>
+                    <input name="breed" style={styles.input} placeholder="例：柴犬、波斯貓" />
+                  </div>
+                  
+                  <div style={styles.inputGroup}>
+                    <label style={styles.label}>年齡</label>
+                    <input name="age" style={styles.input} placeholder="例：2歲、3個月" />
+                  </div>
+                  
+                  <div style={styles.inputGroup}>
+                    <label style={styles.label}>備註</label>
+                    <textarea name="notes" style={styles.textarea} placeholder="特殊習慣、健康狀況、過敏等..." />
+                  </div>
+                  
+                  <button type="submit" style={styles.primaryBtn}>儲存</button>
+                </form>
+              </div>
+            )}
+
+            {view === 'camera' && (
+              <div style={styles.cameraContainer}>
+                <div style={styles.cameraHeader}>
+                  <button onClick={() => { stopCamera(); setView('home'); }} style={styles.cameraBackBtn}>✕</button>
+                  {selectedPet && <div style={styles.cameraPetTag}>拍攝：{selectedPet.name}</div>}
+                </div>
+                
+                <video ref={videoRef} autoPlay playsInline muted style={styles.video} />
+                
+                <div style={styles.cameraControls}>
+                  <button onClick={capturePhoto} style={styles.captureBtn}>
+                    <div style={styles.captureBtnInner} />
+                  </button>
+                </div>
+              </div>
+            )}
+
+            {view === 'photos' && (
+              <div style={styles.photosContainer}>
+                <div style={styles.formHeader}>
+                  <button onClick={() => setView('home')} style={styles.backBtn}>←</button>
+                  <h2 style={styles.formTitle}>相簿 ({photos.length})</h2>
+                </div>
+                
+                {photos.length === 0 ? (
+                  <div style={styles.emptyState}>
+                    <span style={styles.emptyIcon}>📷</span>
+                    <p>還沒有照片</p>
+                    <button onClick={() => startCamera()} style={styles.linkBtn}>拍攝第一張</button>
+                  </div>
+                ) : (
+                  <div style={styles.photoGrid}>
+                    {photos.map(photo => (
+                      <div key={photo.id} style={styles.photoItem}>
+                        <img src={photo.data} alt="" style={styles.photoImg} />
+                        <div style={styles.photoOverlay}>
+                          <span style={styles.photoTag}>{photo.petName}</span>
+                          <span style={styles.photoDate}>{new Date(photo.takenAt).toLocaleDateString('zh-TW')}</span>
+                          <button onClick={() => deletePhoto(photo.id)} style={styles.deleteBtn}>🗑️</button>
+                        </div>
+                      </div>
+                    ))}
+                  </div>
+                )}
+              </div>
+            )}
+          </main>
+
+          {user && view !== 'camera' && (
+            <nav style={styles.bottomNav}>
+              <button onClick={() => setView('home')} style={{...styles.navItem, ...(view === 'home' ? styles.navItemActive : {})}}>
+                <span style={styles.navIcon}>🏠</span>
+                <span style={styles.navText}>首頁</span>
+              </button>
+              <button onClick={() => { setSelectedPet(null); startCamera(); }} style={styles.navItemCenter}>
+                <span style={styles.navCenterIcon}>📷</span>
+              </button>
+              <button onClick={() => setView('photos')} style={{...styles.navItem, ...(view === 'photos' ? styles.navItemActive : {})}}>
+                <span style={styles.navIcon}>🖼️</span>
+                <span style={styles.navText}>相簿</span>
+              </button>
+            </nav>
+          )}
+        </div>
+      );
+    }
+
+    const styles = {
+      app: {
+        height: '100%',
+        display: 'flex',
+        flexDirection: 'column',
+        background: 'linear-gradient(135deg, #FFF8F0 0%, #FFE8D6 100%)',
+        overflow: 'hidden',
+      },
+      header: {
+        background: 'linear-gradient(135deg, #FF9A5C 0%, #FF6B35 100%)',
+        padding: '0.8rem 1rem',
+        paddingTop: 'calc(0.8rem + env(safe-area-inset-top))',
+        display: 'flex',
+        justifyContent: 'space-between',
+        alignItems: 'center',
+        flexShrink: 0,
+      },
+      logo: { fontSize: '1.2rem', fontWeight: '700', color: 'white' },
+      userInfo: { display: 'flex', alignItems: 'center', gap: '0.6rem' },
+      userName: { color: 'white', fontSize: '0.9rem' },
+      logoutBtn: {
+        background: 'rgba(255,255,255,0.2)',
+        border: 'none',
+        color: 'white',
+        padding: '0.3rem 0.7rem',
+        borderRadius: '16px',
+        fontSize: '0.8rem',
+      },
+      main: {
+        flex: 1,
+        overflow: 'auto',
+        WebkitOverflowScrolling: 'touch',
+      },
+      authContainer: {
+        minHeight: '100%',
+        display: 'flex',
+        alignItems: 'center',
+        justifyContent: 'center',
+        padding: '2rem',
+        background: 'linear-gradient(135deg, #FF9A5C 0%, #FF6B35 100%)',
+      },
+      authCard: {
+        background: 'white',
+        borderRadius: '24px',
+        padding: '2rem 1.5rem',
+        width: '100%',
+        maxWidth: '340px',
+        textAlign: 'center',
+        boxShadow: '0 20px 60px rgba(0,0,0,0.2)',
+      },
+      authLogo: { fontSize: '3.5rem', marginBottom: '0.3rem' },
+      authTitle: { fontSize: '1.6rem', fontWeight: '700', color: '#333', margin: '0 0 0.2rem' },
+      authSubtitle: { color: '#888', fontSize: '0.9rem', marginBottom: '1.5rem' },
+      authHint: { color: '#999', fontSize: '0.8rem', marginTop: '1.2rem' },
+      form: { display: 'flex', flexDirection: 'column', gap: '0.8rem' },
+      formContainer: { padding: '1rem' },
+      formHeader: {
+        display: 'flex',
+        alignItems: 'center',
+        gap: '0.8rem',
+        marginBottom: '1.2rem',
+        paddingTop: '0.3rem',
+      },
+      formTitle: { fontSize: '1.2rem', fontWeight: '600', color: '#333', margin: 0 },
+      backBtn: {
+        background: 'white',
+        border: 'none',
+        width: '36px',
+        height: '36px',
+        borderRadius: '10px',
+        fontSize: '1.2rem',
+        boxShadow: '0 2px 8px rgba(0,0,0,0.08)',
+      },
+      inputGroup: { textAlign: 'left', marginBottom: '0.3rem' },
+      label: { display: 'block', fontSize: '0.85rem', fontWeight: '500', color: '#555', marginBottom: '0.3rem' },
+      input: {
+        width: '100%',
+        padding: '0.8rem 1rem',
+        border: '2px solid #EEE',
+        borderRadius: '10px',
+        fontSize: '1rem',
+        outline: 'none',
+        boxSizing: 'border-box',
+        WebkitAppearance: 'none',
+      },
+      select: {
+        width: '100%',
+        padding: '0.8rem 1rem',
+        border: '2px solid #EEE',
+        borderRadius: '10px',
+        fontSize: '1rem',
+        background: 'white',
+        WebkitAppearance: 'none',
+      },
+      textarea: {
+        width: '100%',
+        padding: '0.8rem 1rem',
+        border: '2px solid #EEE',
+        borderRadius: '10px',
+        fontSize: '1rem',
+        minHeight: '80px',
+        resize: 'none',
+        boxSizing: 'border-box',
+        fontFamily: 'inherit',
+      },
+      primaryBtn: {
+        background: 'linear-gradient(135deg, #FF9A5C 0%, #FF6B35 100%)',
+        color: 'white',
+        border: 'none',
+        padding: '0.9rem',
+        borderRadius: '10px',
+        fontSize: '1rem',
+        fontWeight: '600',
+        marginTop: '0.3rem',
+      },
+      linkBtn: {
+        background: 'none',
+        border: 'none',
+        color: '#FF6B35',
+        fontSize: '0.95rem',
+        fontWeight: '500',
+        textDecoration: 'underline',
+      },
+      homeContainer: { padding: '1rem' },
+      quickActions: {
+        display: 'grid',
+        gridTemplateColumns: 'repeat(3, 1fr)',
+        gap: '0.6rem',
+        marginBottom: '1.5rem',
+      },
+      actionCard: {
+        background: 'white',
+        border: 'none',
+        borderRadius: '14px',
+        padding: '1rem 0.6rem',
+        display: 'flex',
+        flexDirection: 'column',
+        alignItems: 'center',
+        gap: '0.4rem',
+        boxShadow: '0 3px 12px rgba(0,0,0,0.06)',
+        position: 'relative',
+      },
+      actionIcon: { fontSize: '1.6rem' },
+      actionText: { fontSize: '0.8rem', color: '#555', fontWeight: '500' },
+      badge: {
+        position: 'absolute',
+        top: '-4px',
+        right: '-4px',
+        background: '#FF6B35',
+        color: 'white',
+        fontSize: '0.7rem',
+        fontWeight: '600',
+        padding: '0.15rem 0.4rem',
+        borderRadius: '8px',
+      },
+      section: { marginBottom: '1.5rem' },
+      sectionTitle: { fontSize: '1.05rem', fontWeight: '600', color: '#333', marginBottom: '0.8rem' },
+      emptyState: {
+        background: 'white',
+        borderRadius: '14px',
+        padding: '2rem 1rem',
+        textAlign: 'center',
+        boxShadow: '0 3px 12px rgba(0,0,0,0.05)',
+      },
+      emptyIcon: { fontSize: '2.5rem', display: 'block', marginBottom: '0.6rem', opacity: 0.7 },
+      petGrid: { display: 'flex', flexDirection: 'column', gap: '0.6rem' },
+      petCard: {
+        background: 'white',
+        borderRadius: '14px',
+        padding: '0.8rem 1rem',
+        display: 'flex',
+        alignItems: 'center',
+        gap: '0.8rem',
+        boxShadow: '0 3px 12px rgba(0,0,0,0.05)',
+      },
+      petAvatar: {
+        width: '44px',
+        height: '44px',
+        borderRadius: '12px',
+        background: 'linear-gradient(135deg, #FFE8D6 0%, #FFDCC4 100%)',
+        display: 'flex',
+        alignItems: 'center',
+        justifyContent: 'center',
+        fontSize: '1.4rem',
+        flexShrink: 0,
+      },
+      petInfo: { flex: 1, minWidth: 0 },
+      petName: { fontSize: '1rem', fontWeight: '600', color: '#333', margin: '0 0 0.1rem', overflow: 'hidden', textOverflow: 'ellipsis', whiteSpace: 'nowrap' },
+      petDetail: { fontSize: '0.8rem', color: '#888', margin: 0 },
+      petAge: { fontSize: '0.75rem', color: '#AAA', margin: '0.1rem 0 0' },
+      petActions: { display: 'flex', gap: '0.4rem' },
+      petPhotoBtn: {
+        background: '#FFF5EE',
+        border: 'none',
+        width: '38px',
+        height: '38px',
+        borderRadius: '10px',
+        fontSize: '1.1rem',
+      },
+      petDeleteBtn: {
+        background: '#FEE',
+        border: 'none',
+        width: '38px',
+        height: '38px',
+        borderRadius: '10px',
+        fontSize: '1rem',
+      },
+      recentPhotos: {
+        display: 'grid',
+        gridTemplateColumns: 'repeat(4, 1fr)',
+        gap: '0.4rem',
+      },
+      recentPhotoItem: {
+        aspectRatio: '1',
+        borderRadius: '10px',
+        overflow: 'hidden',
+      },
+      recentPhotoImg: { width: '100%', height: '100%', objectFit: 'cover' },
+      cameraContainer: {
+        position: 'fixed',
+        top: 0,
+        left: 0,
+        right: 0,
+        bottom: 0,
+        background: '#000',
+        zIndex: 100,
+        display: 'flex',
+        flexDirection: 'column',
+      },
+      cameraHeader: {
+        position: 'absolute',
+        top: 'env(safe-area-inset-top)',
+        left: 0,
+        right: 0,
+        padding: '1rem',
+        display: 'flex',
+        justifyContent: 'space-between',
+        alignItems: 'center',
+        zIndex: 10,
+      },
+      cameraBackBtn: {
+        background: 'rgba(0,0,0,0.5)',
+        border: 'none',
+        color: 'white',
+        width: '40px',
+        height: '40px',
+        borderRadius: '50%',
+        fontSize: '1.2rem',
+      },
+      cameraPetTag: {
+        background: 'rgba(255,107,53,0.9)',
+        color: 'white',
+        padding: '0.4rem 0.9rem',
+        borderRadius: '16px',
+        fontSize: '0.85rem',
+        fontWeight: '500',
+      },
+      video: { flex: 1, objectFit: 'cover' },
+      cameraControls: {
+        position: 'absolute',
+        bottom: 'calc(2rem + env(safe-area-inset-bottom))',
+        left: 0,
+        right: 0,
+        display: 'flex',
+        justifyContent: 'center',
+      },
+      captureBtn: {
+        width: '68px',
+        height: '68px',
+        borderRadius: '50%',
+        background: 'white',
+        border: '4px solid rgba(255,255,255,0.5)',
+        padding: '3px',
+        display: 'flex',
+        alignItems: 'center',
+        justifyContent: 'center',
+      },
+      captureBtnInner: {
+        width: '100%',
+        height: '100%',
+        borderRadius: '50%',
+        background: 'linear-gradient(135deg, #FF9A5C 0%, #FF6B35 100%)',
+      },
+      photosContainer: { padding: '1rem' },
+      photoGrid: {
+        display: 'grid',
+        gridTemplateColumns: 'repeat(2, 1fr)',
+        gap: '0.6rem',
+      },
+      photoItem: {
+        borderRadius: '14px',
+        overflow: 'hidden',
+        position: 'relative',
+        aspectRatio: '1',
+        boxShadow: '0 3px 12px rgba(0,0,0,0.1)',
+      },
+      photoImg: { width: '100%', height: '100%', objectFit: 'cover' },
+      photoOverlay: {
+        position: 'absolute',
+        bottom: 0,
+        left: 0,
+        right: 0,
+        background: 'linear-gradient(transparent, rgba(0,0,0,0.7))',
+        padding: '1.2rem 0.6rem 0.6rem',
+        display: 'flex',
+        flexWrap: 'wrap',
+        alignItems: 'center',
+        gap: '0.25rem',
+      },
+      photoTag: {
+        background: '#FF6B35',
+        color: 'white',
+        padding: '0.15rem 0.5rem',
+        borderRadius: '6px',
+        fontSize: '0.7rem',
+        fontWeight: '500',
+      },
+      photoDate: { color: 'rgba(255,255,255,0.8)', fontSize: '0.7rem', flex: 1 },
+      deleteBtn: {
+        background: 'rgba(255,255,255,0.2)',
+        border: 'none',
+        padding: '0.2rem',
+        borderRadius: '5px',
+        fontSize: '0.8rem',
+      },
+      bottomNav: {
+        background: 'white',
+        padding: '0.5rem 1.5rem',
+        paddingBottom: 'calc(0.8rem + env(safe-area-inset-bottom))',
+        display: 'flex',
+        justifyContent: 'space-around',
+        alignItems: 'center',
+        boxShadow: '0 -3px 15px rgba(0,0,0,0.08)',
+        borderRadius: '20px 20px 0 0',
+        flexShrink: 0,
+      },
+      navItem: {
+        background: 'none',
+        border: 'none',
+        display: 'flex',
+        flexDirection: 'column',
+        alignItems: 'center',
+        gap: '0.15rem',
+        padding: '0.4rem 0.8rem',
+        opacity: 0.5,
+      },
+      navItemActive: { opacity: 1 },
+      navIcon: { fontSize: '1.3rem' },
+      navText: { fontSize: '0.7rem', color: '#555' },
+      navItemCenter: {
+        background: 'linear-gradient(135deg, #FF9A5C 0%, #FF6B35 100%)',
+        border: 'none',
+        width: '52px',
+        height: '52px',
+        borderRadius: '50%',
+        display: 'flex',
+        alignItems: 'center',
+        justifyContent: 'center',
+        marginTop: '-1.2rem',
+        boxShadow: '0 4px 15px rgba(255,107,53,0.4)',
+      },
+      navCenterIcon: { fontSize: '1.4rem' },
+    };
+
+    ReactDOM.createRoot(document.getElementById('root')).render(<PetApp />);
+  </script>
+</body>
+</html>
